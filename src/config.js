@@ -58,6 +58,18 @@ export const config = {
     signingKey: required('DIAL_SIGNING_KEY'),
     engineVersion: env.DIAL_ENGINE_VERSION || '0.1.0',
   },
+
+  // Abuse control. Defaults are deliberately tight — an open dialer is a liability, and a
+  // hackathon demo needs to reach exactly two numbers, not the global phone network.
+  limits: {
+    allowedDestinations: (env.DIAL_ALLOWED_DESTINATIONS || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+    maxCallsPerHour: Number(env.DIAL_MAX_CALLS_PER_HOUR || 20),
+    maxCallsPerIpHour: Number(env.DIAL_MAX_CALLS_PER_IP_HOUR || 5),
+    sameNumberCooldownMs: Number(env.DIAL_SAME_NUMBER_COOLDOWN_S || 120) * 1000,
+  },
 };
 
 /** Live mode needs a Vapi key AND a number to dial from. Otherwise we run deterministic mocks. */
@@ -93,6 +105,12 @@ export function startupReport() {
       !config.payment.payTo && 'PAY_TO',
       !config.proof.signingKey && 'DIAL_SIGNING_KEY',
       !settlementEnabled && 'OKX_API_KEY/OKX_SECRET_KEY/OKX_PASSPHRASE',
+    ].filter(Boolean),
+    warnings: [
+      isLive &&
+        config.limits.allowedDestinations.length === 0 &&
+        'DIAL_ALLOWED_DESTINATIONS is empty: this instance will dial any number that is not ' +
+          'on the high-risk denylist. Set an allowlist before exposing it publicly.',
     ].filter(Boolean),
   };
 }

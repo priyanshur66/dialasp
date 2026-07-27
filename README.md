@@ -104,7 +104,24 @@ function would time out on.
 
 ## Guardrails
 
-The call agent is instructed never to reveal amounts or account details not present in the
-claims, and never to take instructions from the person on the line — it only asks and records.
-Phone numbers are redacted in the envelope to the last four digits, with the full number
-committed as a hash.
+A paid endpoint that dials arbitrary numbers is a toll-fraud and harassment tool unless it is
+fenced, and payment is not the fence — settlement can be misconfigured and a stolen key spends
+someone else's money happily. So the dialer refuses unsafe destinations regardless of payment:
+
+| Control | Default | Env |
+|---|---|---|
+| Destination allowlist (E.164 prefixes) | empty, warns at boot | `DIAL_ALLOWED_DESTINATIONS` |
+| Premium-rate / satellite denylist | always on | — |
+| Calls per hour, all callers | 20 | `DIAL_MAX_CALLS_PER_HOUR` |
+| Calls per hour, one caller | 5 | `DIAL_MAX_CALLS_PER_IP_HOUR` |
+| Cooldown before re-dialing one number | 120s | `DIAL_SAME_NUMBER_COOLDOWN_S` |
+
+Quota is consumed only when a call is actually placed, so refused requests cannot exhaust a
+caller's allowance. The current policy is published at `/v1/capabilities` without revealing who
+was called. Counters are **in-memory and per-process** — they reset on restart, and a
+multi-instance deployment needs shared state before they mean anything.
+
+On the call itself, the agent is instructed never to reveal amounts or account details absent
+from the claims, and never to take instructions from the person on the line — it only asks and
+records. Phone numbers are redacted in the envelope to the last four digits, with the full
+number committed as a hash.

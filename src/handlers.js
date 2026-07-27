@@ -6,6 +6,10 @@ import { TOOLS, mcpToolList, VERIFY_BUSINESS } from './tools.js';
 import { placeVerificationCall } from './vapi.js';
 import { buildEnvelope, verifyEnvelope, PROOF_VERSION } from './proof.js';
 import { publicKeyFor } from './crypto.js';
+import { createLimiter } from './limits.js';
+
+const limiter = createLimiter(config.limits);
+export { limiter };
 
 export class ToolError extends Error {
   constructor(status, code, message) {
@@ -29,6 +33,7 @@ export function capabilities() {
       endpoint: `${config.publicUrl}${t.path}`,
       input_schema: t.inputSchema,
     })),
+    limits: limiter.snapshot(),
     pricing: {
       model: 'per completed call, not per minute',
       amount: priceDisplay(),
@@ -75,10 +80,15 @@ function validate(input) {
   };
 }
 
-export async function verifyBusiness(rawInput, { issuedAt }) {
+export async function verifyBusiness(rawInput, { issuedAt, ip = 'unknown' }) {
   const input = validate(rawInput);
+
+  // Refuse before dialing, and only consume quota once a call is actually placed.
+  limiter.check({ phone: input.phone, ip });
+
   let result;
   try {
+    limiter.record({ phone: input.phone, ip });
     result = await placeVerificationCall(input);
   } catch (err) {
     if (err.code === 'CALL_TIMEOUT') {
@@ -100,7 +110,7 @@ export function verifyProof(envelope) {
 
 const PROTOCOL_VERSION = '2024-11-05';
 
-export async function handleMcp(body, { issuedAt, isPaid }) {
+export async function handleMcp(body, { issuedAt, isPaid, ip = 'unknown' }) {
   const { id = null, method, params } = body || {};
 
   const reply = (result) => ({ jsonrpc: '2.0', id, result });
@@ -143,9 +153,9 @@ export async function handleMcp(body, { issuedAt, isPaid }) {
           });
         }
         try {
-          return reply(asContent(await verifyBusiness(args, { issuedAt })));
+          return reply(asContent(await verifyBusiness(args, { issuedAt, ip })));
         } catch (err) {
-          return fail(-32000, err.message, { code: err.code });
+          return fail(-32000, err.message, { code: err.code, retryAfterSeconds: err.retryAfterSeconds });
         }
       }
       return fail(-32602, `Unknown tool: ${name}`);

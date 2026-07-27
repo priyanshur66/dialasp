@@ -12,6 +12,7 @@ import { createFacilitator } from './facilitator.js';
 import { config, isLive, paymentsEnabled, startupReport } from './config.js';
 import { VERIFY_BUSINESS, CAPABILITIES } from './tools.js';
 import { capabilities, verifyBusiness, verifyProof, handleMcp, ToolError } from './handlers.js';
+import { LimitError } from './limits.js';
 import { initEngineCodeHash } from './proof.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -87,7 +88,7 @@ app.on(['GET', 'POST'], CAPABILITIES.path, (c) => c.json(capabilities()));
 
 app.post(VERIFY_BUSINESS.path, async (c) => {
   const body = await safeJson(c);
-  const envelope = await verifyBusiness(body, { issuedAt: new Date().toISOString() });
+  const envelope = await verifyBusiness(body, { issuedAt: new Date().toISOString(), ip: clientIp(c) });
   return c.json(envelope);
 });
 
@@ -97,11 +98,25 @@ app.post('/mcp', async (c) => {
   const body = await safeJson(c);
   // If the paywall let this request through with a payment header, the paid tool is unlocked.
   const isPaid = !paymentsEnabled || Boolean(c.req.header('X-PAYMENT') || c.req.header('PAYMENT'));
-  const res = await handleMcp(body, { issuedAt: new Date().toISOString(), isPaid });
+  const res = await handleMcp(body, { issuedAt: new Date().toISOString(), isPaid, ip: clientIp(c) });
   return res === null ? c.body(null, 202) : c.json(res);
 });
 
+/** Railway and most proxies front the app, so the socket address is the proxy, not the caller. */
+function clientIp(c) {
+  const fwd = c.req.header('x-forwarded-for');
+  if (fwd) return fwd.split(',')[0].trim();
+  return c.req.header('cf-connecting-ip') || c.req.header('x-real-ip') || 'unknown';
+}
+
 app.onError((err, c) => {
+  if (err instanceof LimitError) {
+    if (err.retryAfterSeconds) c.header('Retry-After', String(err.retryAfterSeconds));
+    return c.json(
+      { error: err.code, message: err.message, retry_after_seconds: err.retryAfterSeconds },
+      err.status,
+    );
+  }
   if (err instanceof ToolError) {
     return c.json({ error: err.code, message: err.message }, err.status);
   }
@@ -121,6 +136,7 @@ const report = startupReport();
 serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, (info) => {
   console.log(`[dial] listening on :${info.port}  mode=${report.mode}  payments=${report.paymentsEnabled}`);
   if (report.missing.length) console.log(`[dial] not configured yet: ${report.missing.join(', ')}`);
+  for (const w of report.warnings) console.warn(`[dial] WARNING: ${w}`);
 });
 
 export default app;
