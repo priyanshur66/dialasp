@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B1220"/>
+      <stop offset="55%" stop-color="#12233F"/>
+      <stop offset="100%" stop-color="#0E3B4A"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3DDC97"/>
+      <stop offset="100%" stop-color="#21B0F0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+
+  <!-- Outgoing signal arcs: the call leaving the agent. -->
+  <g fill="none" stroke="url(#accent)" stroke-linecap="round" opacity="0.9">
+    <path d="M330 196 a 58 58 0 0 1 0 82" stroke-width="17"/>
+    <path d="M366 166 a 104 104 0 0 1 0 142" stroke-width="17" opacity="0.6"/>
+    <path d="M402 136 a 150 150 0 0 1 0 202" stroke-width="17" opacity="0.3"/>
+  </g>
+
+  <!-- Handset -->
+  <path d="M150 132 c 22 -14 46 -8 58 12 l 26 44 c 11 19 6 36 -11 47 l -20 13
+           c -5 4 -7 10 -4 16 12 27 34 49 61 61 6 3 12 1 16 -4 l 13 -20
+           c 11 -17 28 -22 47 -11 l 44 26 c 20 12 26 36 12 58
+           c -18 28 -50 42 -84 36 C 258 397 115 254 114 216 c -6 -34 8 -66 36 -84 z"
+        fill="#F5FAFF"/>
+
+  <!-- Proof seal: every call comes back signed. -->
+  <circle cx="372" cy="372" r="74" fill="#0B1220"/>
+  <circle cx="372" cy="372" r="60" fill="url(#accent)"/>
+  <path d="M344 373 l 20 21 l 37 -44" fill="none" stroke="#0B1220"
+        stroke-width="17" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
