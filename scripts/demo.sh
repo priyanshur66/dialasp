@@ -45,8 +45,17 @@ PY
 # Re-fetch mode
 if [ $# -ge 1 ]; then
   curl -s "$BASE/v1/calls/$1" -o /tmp/dial_env.json
-  show /tmp/dial_env.json
-  exit 0
+  if python3 -c "import json,sys;sys.exit(0 if 'proof' in json.load(open('/tmp/dial_env.json')) else 1)" 2>/dev/null; then
+    show /tmp/dial_env.json
+    exit 0
+  fi
+  b "no envelope for call $1"
+  python3 -c "
+import json
+d=json.load(open('/tmp/dial_env.json'))
+print('  ' + (d.get('message') or d.get('error') or d.get('status') or json.dumps(d)[:200]))" 2>/dev/null \
+    || dim "  (unreadable response)"
+  exit 1
 fi
 
 b "→ asking Dial to verify the counterparty"
