@@ -23,8 +23,9 @@ export const config = {
     pollIntervalMs: Number(env.VAPI_POLL_INTERVAL_MS || 3000),
     // Stay comfortably inside the x402 maxTimeoutSeconds budget.
     pollDeadlineMs: Number(env.VAPI_POLL_DEADLINE_MS || 240000),
-    voiceProvider: env.VAPI_VOICE_PROVIDER || 'vapi',
-    voiceId: env.VAPI_VOICE_ID || 'Elliot',
+    // Vapi's own voice set (Elliot, Paige, Kylie...) is legacy and rejected at create time.
+    voiceProvider: env.VAPI_VOICE_PROVIDER || 'openai',
+    voiceId: env.VAPI_VOICE_ID || 'cedar',
     modelProvider: env.VAPI_MODEL_PROVIDER || 'openai',
     model: env.VAPI_MODEL || 'gpt-4o',
   },

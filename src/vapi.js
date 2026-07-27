@@ -20,7 +20,8 @@ export function buildSystemPrompt({ claims, business_name, context }) {
     ...claims.map((c, i) => `${i + 1}. ${c}`),
     '',
     'Rules:',
-    '- Identify yourself as an automated verification call within the first sentence.',
+    '- Identify yourself as an automated verification call within the first sentence, and say',
+    '  the call is recorded. Two-party-consent jurisdictions require the disclosure up front.',
     '- Ask about each claim explicitly. Do not infer or assume an answer.',
     '- If the person declines to answer, that is REFUSED, not DENIED.',
     '- If you have reached the wrong party, that is WRONG_NUMBER. Do not continue.',
@@ -37,8 +38,8 @@ function buildAssistant(input) {
   return {
     name: 'Dial Verifier',
     firstMessage:
-      'Hi, this is an automated verification call. I have a couple of quick questions to confirm ' +
-      'some details. Is now an okay time?',
+      'Hi, this is an automated verification call and it is being recorded. I have a couple of ' +
+      'quick questions to confirm some details. Is now an okay time?',
     maxDurationSeconds: config.vapi.maxDurationSeconds,
     model: {
       provider: config.vapi.modelProvider,
