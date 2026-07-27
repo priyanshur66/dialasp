@@ -32,6 +32,19 @@ function selfChecks(input, result) {
   ];
 }
 
+const NUMBER_WORDS = {
+  zero: '0', one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7',
+  eight: '8', nine: '9', ten: '10', eleven: '11', twelve: '12', thirteen: '13',
+  fourteen: '14', fifteen: '15', sixteen: '16', seventeen: '17', eighteen: '18',
+  nineteen: '19', twenty: '20', thirty: '30', forty: '40', fifty: '50', sixty: '60',
+  seventy: '70', eighty: '80', ninety: '90',
+};
+
+// Scale words carry no matchable signal once the number is written in digits: a claim saying
+// "fifty thousand" meets a transcript saying "50000", and mapping `thousand` to 1000 would
+// look for a substring that isn't there.
+const SCALE_WORDS = new Set(['hundred', 'thousand', 'million', 'billion']);
+
 /**
  * Speech-to-text renders spoken identifiers letter by letter — "XYZ" becomes "x y z",
  * "4471" becomes "4 4 7 1". Collapsing to bare alphanumerics makes the transcript
@@ -41,14 +54,23 @@ function normalizeSpeech(text) {
   return text.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-/** Loose containment test — the transcript paraphrases claims, so require token overlap not equality. */
+/**
+ * Loose containment test — the transcript paraphrases claims, so require token overlap
+ * rather than equality.
+ *
+ * A caller writes numbers whichever way reads best aloud, and the transcript comes back the
+ * other way: "four four seven one" is spoken from the claim and transcribed as "4 4 7 1".
+ * Both sides are reduced to digits first so that mismatch is not mistaken for a claim the
+ * call never covered.
+ */
 function overlaps(normalizedHaystack, claim) {
   const tokens = claim
     .toLowerCase()
     .split(/\W+/)
-    .filter((t) => t.length > 3)
+    .filter((t) => t && !SCALE_WORDS.has(t))
+    .map((t) => NUMBER_WORDS[t] ?? t)
     .map(normalizeSpeech)
-    .filter(Boolean);
+    .filter((t) => t.length > 3);
   if (tokens.length === 0) return true;
   const hits = tokens.filter((t) => normalizedHaystack.includes(t)).length;
   return hits / tokens.length >= 0.5;

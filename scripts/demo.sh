@@ -59,9 +59,13 @@ print('  ' + (d.get('message') or d.get('error') or d.get('status') or json.dump
 fi
 
 b "→ asking Dial to verify the counterparty"
+# The destination is masked on screen the same way the envelope masks it: this output ends up
+# in demo recordings, and a real phone number does not belong in one.
 python3 -c "
-import json;d=json.load(open('$CLAIMS'))
-print('  calling', d['phone'])
+import json
+d=json.load(open('$CLAIMS'))
+p=d['phone']
+print('  calling', (p[:3] + '*'*max(0,len(p)-7) + p[-4:]) if len(p) > 7 else '(redacted)')
 [print('   ·', c) for c in d['claims']]"
 echo
 
