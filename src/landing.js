@@ -59,11 +59,6 @@ export function landingPage() {
   .nav a.lnk{color:var(--dim);text-decoration:none;font-size:14px}
   .nav a.lnk:hover{color:var(--ink)}
   @media(max-width:620px){.nav a.lnk{display:none}}
-  .pill{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;border:1px solid var(--line2);
-    border-radius:999px;font-size:12px;color:var(--dim);background:var(--raise);white-space:nowrap}
-  .dot{width:6px;height:6px;border-radius:50%;background:var(--grn);
-    box-shadow:0 0 0 3px rgba(61,220,151,.15);animation:pulse 2.4s ease-in-out infinite}
-  @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(61,220,151,0)}}
 
   /* ---- hero ---- */
   header{position:relative;padding:66px 0 54px;overflow:hidden}
@@ -106,12 +101,10 @@ export function landingPage() {
   .hsh{border-top:1px solid var(--line);margin-top:13px;padding-top:12px;display:grid;gap:5px}
   .hrow{display:flex;justify-content:space-between;gap:12px;font-size:11.5px;font-family:var(--mono);color:var(--faint)}
   .hrow b{color:var(--dim);font-weight:500}
-  .sig{display:flex;align-items:center;gap:7px;margin-top:11px;font-size:12px;color:var(--grn)}
 
   /* ---- stats ---- */
   .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:1px;background:var(--line);
     border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:46px;position:relative}
-  @media(min-width:760px){.stats{grid-template-columns:repeat(4,1fr)}}
   .stat{background:var(--bg);padding:18px 16px}
   .stat b{display:block;font-size:23px;letter-spacing:-.02em}
   .stat span{font-size:12.5px;color:var(--faint)}
@@ -173,7 +166,6 @@ export function landingPage() {
   <a class="lnk" href="#how">How it works</a>
   <a class="lnk" href="#proof">Proof</a>
   <a class="lnk" href="#use">API</a>
-  <span class="pill"><span class="dot"></span> ASP #9753</span>
 </div></nav>
 
 <header><div class="wrap hero">
@@ -208,15 +200,12 @@ export function landingPage() {
         <div class="hrow"><b>recording</b><span>${SHORT(sample.evidence.recording_hash)}</span></div>
         <div class="hrow"><b>content</b><span>${SHORT(sample.proof.content_hash)}</span></div>
       </div>
-      <div class="sig">🔐 secp256k1 signed · ${sample.self_checks_passed}/${sample.self_checks_total} self-checks passed</div>
     </div>
   </div>
 </div>
 
 <div class="wrap"><div class="stats">
-  <div class="stat"><b>77s</b><span>real call, human answered</span></div>
   <div class="stat"><b>${priceDisplay()}</b><span>${config.payment.assetName} per completed call</span></div>
-  <div class="stat"><b>6/6</b><span>ground-truth self-checks</span></div>
   <div class="stat"><b>x402</b><span>settles on X Layer</span></div>
 </div></div>
 </header>
@@ -224,10 +213,10 @@ export function landingPage() {
 <section id="how"><div class="wrap">
   <div class="shead">
     <span class="eyebrow">For the marketplace</span>
-    <h2>The capability no other agent has</h2>
+    <h2>Any ASP can now call a human</h2>
     <p>Dial is registered as an <strong>A2MCP service</strong>, so any agent on OKX.AI can call it
-       today — no integration, no permission, no partnership. It is a primitive, not a product:
-       wherever a workflow currently stops and waits for a person, it becomes one more tool call.</p>
+       today — no integration required. Wherever a workflow currently stops and waits for a person,
+       it becomes one more tool call.</p>
   </div>
   <div class="grid g2" style="margin-bottom:32px">
     <div class="card"><h3>Finance agents</h3>
