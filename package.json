@@ -1,0 +1,23 @@
+{
+  "name": "dial",
+  "version": "0.1.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node src/server.js",
+    "dev": "node --env-file=.env src/server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@hono/node-server": "^2.0.12",
+    "@noble/hashes": "^2.2.0",
+    "@noble/secp256k1": "^3.1.0",
+    "@okxweb3/x402-evm": "^0.2.1",
+    "@okxweb3/x402-hono": "^0.1.1",
+    "hono": "^4.12.32"
+  }
+}

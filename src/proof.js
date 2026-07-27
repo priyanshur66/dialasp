@@ -1,0 +1,138 @@
+// The proof envelope.
+//
+// Anything Dial asserts about the physical world is worthless to another agent unless that
+// agent can check it. So every result ships with: the exact inputs we were given, a hash of
+// the engine that produced it, ground-truth self-checks, a recomputable contentHash, and a
+// secp256k1 signature over that hash. A verifier needs nothing from us but the envelope.
+
+import { config } from './config.js';
+import { hashValue, signHash, verifyHash, publicKeyFor, canonicalize } from './crypto.js';
+
+export const PROOF_VERSION = 'dial-proof/1';
+
+/**
+ * Self-checks are cheap assertions about internal consistency. They are published whether
+ * they pass or fail — a proof that hides its own failures is not a proof.
+ */
+function selfChecks(input, result) {
+  const claimsCovered = result.claim_results.length === input.claims.length;
+  const claimsMatch = result.claim_results.every((cr, i) => cr.claim === input.claims[i]);
+  const transcriptMentionsClaims =
+    result.transcript.length > 0 &&
+    input.claims.every((c) => overlaps(result.transcript.toLowerCase(), c.toLowerCase()));
+
+  return [
+    { check: 'all_claims_have_a_result', passed: claimsCovered },
+    { check: 'claim_results_match_input_order', passed: claimsMatch },
+    { check: 'transcript_covers_every_claim', passed: transcriptMentionsClaims },
+    { check: 'transcript_hash_recomputes', passed: hashValue(result.transcript) === result.transcript_hash },
+    { check: 'call_reached_a_human', passed: result.answered_by === 'human' },
+    { check: 'recording_available', passed: Boolean(result.recording_hash) },
+  ];
+}
+
+/** Loose containment test — the transcript paraphrases claims, so require token overlap not equality. */
+function overlaps(haystack, claim) {
+  const tokens = claim.split(/\W+/).filter((t) => t.length > 3);
+  if (tokens.length === 0) return true;
+  const hits = tokens.filter((t) => haystack.includes(t)).length;
+  return hits / tokens.length >= 0.5;
+}
+
+export function buildEnvelope({ input, result, issuedAt }) {
+  const checks = selfChecks(input, result);
+
+  // Everything inside `claim` is what gets hashed and signed. The signature block sits
+  // outside it, so a verifier can recompute the hash from the claim alone.
+  const claim = {
+    version: PROOF_VERSION,
+    tool: 'dial.verify_business',
+    issued_at: issuedAt,
+    mode: result.live ? 'live' : 'mock',
+    inputs: {
+      phone: redactPhone(input.phone),
+      phone_hash: hashValue(input.phone),
+      claims: input.claims,
+      business_name: input.business_name || null,
+      context: input.context || null,
+    },
+    engine: {
+      name: 'dial',
+      version: config.proof.engineVersion,
+      model: `${config.vapi.modelProvider}/${config.vapi.model}`,
+      prompt_hash: result.engine_prompt_hash,
+      code_hash: ENGINE_CODE_HASH,
+    },
+    result: {
+      verdict: result.verdict,
+      answered_by: result.answered_by,
+      claim_results: result.claim_results,
+      spoken_reason: result.spoken_reason,
+      summary: result.summary,
+      duration_s: result.duration_s,
+      ended_reason: result.ended_reason,
+      started_at: result.started_at,
+      ended_at: result.ended_at,
+    },
+    evidence: {
+      call_id: result.call_id,
+      transcript_hash: result.transcript_hash,
+      recording_hash: result.recording_hash,
+      recording_url: result.recording_url,
+    },
+    self_checks: checks,
+    self_checks_passed: checks.filter((c) => c.passed).length,
+    self_checks_total: checks.length,
+  };
+
+  const contentHash = hashValue(claim);
+  const signature = config.proof.signingKey ? signHash(contentHash, config.proof.signingKey) : null;
+
+  return {
+    ...claim,
+    proof: {
+      content_hash: contentHash,
+      algorithm: 'secp256k1/sha256',
+      signature,
+      signer_public_key: config.proof.signingKey ? publicKeyFor(config.proof.signingKey) : null,
+      how_to_verify:
+        'Remove the `proof` field, canonicalize the remainder (recursively sort object keys, ' +
+        'JSON-encode), sha256 it, and check that equals content_hash. Then verify signature ' +
+        'against content_hash with signer_public_key over secp256k1.',
+    },
+  };
+}
+
+/** The verification path, exposed so we can prove the envelope checks out in the demo. */
+export function verifyEnvelope(envelope) {
+  const { proof, ...claim } = envelope;
+  if (!proof) return { valid: false, reason: 'no proof block' };
+
+  const recomputed = hashValue(claim);
+  if (recomputed !== proof.content_hash) {
+    return { valid: false, reason: 'content_hash does not match the claim', recomputed };
+  }
+  if (!proof.signature || !proof.signer_public_key) {
+    return { valid: false, reason: 'unsigned envelope', recomputed };
+  }
+  const sigOk = verifyHash(proof.content_hash, proof.signature, proof.signer_public_key);
+  return { valid: sigOk, reason: sigOk ? 'ok' : 'signature does not verify', recomputed };
+}
+
+/** Keep the last four digits so a human can eyeball it; hash covers the full number. */
+function redactPhone(phone) {
+  return phone.length <= 4 ? phone : `${'*'.repeat(phone.length - 4)}${phone.slice(-4)}`;
+}
+
+// Hash of the logic that produces envelopes. Recomputed at boot from the source files so it
+// cannot silently drift from the deployed code.
+export let ENGINE_CODE_HASH = '0x' + '0'.repeat(64);
+
+export async function initEngineCodeHash(readFile, files) {
+  const parts = [];
+  for (const f of files) parts.push(await readFile(f, 'utf8'));
+  ENGINE_CODE_HASH = hashValue(parts);
+  return ENGINE_CODE_HASH;
+}
+
+export { canonicalize };
