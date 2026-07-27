@@ -11,14 +11,20 @@ import app from './app.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-// Pin the engine code hash to the source actually running, so the proof envelope's
-// engine.code_hash cannot drift away from the deployed logic.
-await initEngineCodeHash((f, enc) => readFile(join(here, f), enc), [
-  'proof.js',
-  'vapi.js',
-  'handlers.js',
-  'tools.js',
-]);
+// Best-effort: re-derive the engine code hash from the source actually running, so a stale
+// committed hash gets caught in development. Bundlers rewrite or drop the original files
+// (Vercel emits .mjs), and that must not take the service down — the committed hash from
+// scripts/gen-codehash.mjs is the fallback and is what ships in the envelope there.
+try {
+  await initEngineCodeHash((f, enc) => readFile(join(here, f), enc), [
+    'proof.js',
+    'vapi.js',
+    'handlers.js',
+    'tools.js',
+  ]);
+} catch {
+  console.log('[dial] source not readable at runtime; using the code hash baked in at build time');
+}
 
 const report = startupReport();
 serve({ fetch: app.fetch, port: config.port, hostname: '0.0.0.0' }, (info) => {
