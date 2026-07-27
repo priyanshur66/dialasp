@@ -7,6 +7,7 @@
 
 import { config } from './config.js';
 import { hashValue, signHash, verifyHash, publicKeyFor, canonicalize } from './crypto.js';
+import { CODE_HASH } from './codehash.js';
 
 export const PROOF_VERSION = 'dial-proof/1';
 
@@ -138,14 +139,23 @@ function redactPhone(phone) {
   return phone.length <= 4 ? phone : `${'*'.repeat(phone.length - 4)}${phone.slice(-4)}`;
 }
 
-// Hash of the logic that produces envelopes. Recomputed at boot from the source files so it
-// cannot silently drift from the deployed code.
-export let ENGINE_CODE_HASH = '0x' + '0'.repeat(64);
+// Hash of the logic that produces envelopes. Baked in at build time by
+// scripts/gen-codehash.mjs, because serverless functions cannot reliably read their own
+// source at runtime. Where the filesystem *is* available, initEngineCodeHash recomputes it
+// and shouts if the committed value has gone stale.
+export let ENGINE_CODE_HASH = CODE_HASH;
 
 export async function initEngineCodeHash(readFile, files) {
   const parts = [];
   for (const f of files) parts.push(await readFile(f, 'utf8'));
-  ENGINE_CODE_HASH = hashValue(parts);
+  const live = hashValue(parts);
+  if (live !== CODE_HASH) {
+    console.warn(
+      `[dial] WARNING: committed code hash is stale (${CODE_HASH} vs ${live}). ` +
+        'Run `npm run build` and commit src/codehash.js.',
+    );
+  }
+  ENGINE_CODE_HASH = live;
   return ENGINE_CODE_HASH;
 }
 

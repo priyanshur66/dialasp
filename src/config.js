@@ -59,6 +59,11 @@ export const config = {
     engineVersion: env.DIAL_ENGINE_VERSION || '0.1.0',
   },
 
+  // A phone call outlives a serverless request. Where the platform kills the request before
+  // the call ends, start the call and hand back a job id to poll instead of timing out and
+  // losing a result the caller already paid for.
+  asyncCalls: env.DIAL_ASYNC === 'true' || Boolean(env.VERCEL),
+
   // Abuse control. Defaults are deliberately tight — an open dialer is a liability, and a
   // hackathon demo needs to reach exactly two numbers, not the global phone network.
   limits: {
@@ -106,7 +111,12 @@ export function startupReport() {
       !config.proof.signingKey && 'DIAL_SIGNING_KEY',
       !settlementEnabled && 'OKX_API_KEY/OKX_SECRET_KEY/OKX_PASSPHRASE',
     ].filter(Boolean),
+    asyncCalls: config.asyncCalls,
     warnings: [
+      config.asyncCalls &&
+        'Rate limits and the same-number cooldown are in-memory. On serverless they do not ' +
+          'survive between invocations — the destination allowlist is the only fence that ' +
+          'holds. Keep DIAL_ALLOWED_DESTINATIONS tight here.',
       isLive &&
         config.limits.allowedDestinations.length === 0 &&
         'DIAL_ALLOWED_DESTINATIONS is empty: this instance will dial any number that is not ' +

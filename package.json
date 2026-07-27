@@ -6,7 +6,10 @@
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "start": "node src/server.js",
-    "dev": "node --env-file=.env src/server.js"
+    "dev": "node --env-file=.env src/server.js",
+    "build": "node scripts/gen-codehash.mjs",
+    "pretest": "node scripts/gen-codehash.mjs",
+    "vercel-build": "node scripts/gen-codehash.mjs"
   },
   "keywords": [],
   "author": "",

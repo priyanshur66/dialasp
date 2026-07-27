@@ -81,17 +81,74 @@ export async function placeVerificationCall(input) {
   if (!isLive) return mockCall(input);
 
   const assistant = buildAssistant(input);
-  const created = await vapiFetch('/call', {
+  const created = await startCall(input, assistant);
+  const call = await pollUntilEnded(created.id);
+  return normalize(call, assistant, input);
+}
+
+/**
+ * Start the call and return immediately. Used on platforms whose request timeout is shorter
+ * than a phone call. The caller's inputs ride along in Vapi's own call metadata, so the
+ * envelope can be rebuilt later from nothing but a call id — no database, and the result
+ * survives a cold start or a crashed instance.
+ */
+export async function beginVerificationCall(input) {
+  if (!isLive) {
+    const r = mockCall(input);
+    MOCK_CALLS.set(r.call_id, { input, result: r });
+    return { call_id: r.call_id, status: 'ended' };
+  }
+  const created = await startCall(input, buildAssistant(input));
+  return { call_id: created.id, status: created.status || 'queued' };
+}
+
+/**
+ * Rebuild the result for a previously started call. Returns {status:'pending'} while the
+ * call is still running so a paid caller can poll rather than lose what they paid for.
+ */
+export async function fetchVerificationCall(callId) {
+  if (!isLive) {
+    const hit = MOCK_CALLS.get(callId);
+    if (!hit) return { status: 'not_found' };
+    return { status: 'ended', input: hit.input, result: hit.result };
+  }
+
+  const call = await vapiFetch(`/call/${encodeURIComponent(callId)}`);
+  const input = inputFromMetadata(call);
+  if (!input) return { status: 'not_found' };
+  if (call.status !== 'ended') return { status: 'pending', callStatus: call.status, input };
+  return { status: 'ended', input, result: normalize(call, buildAssistant(input), input) };
+}
+
+const MOCK_CALLS = new Map();
+
+async function startCall(input, assistant) {
+  return vapiFetch('/call', {
     method: 'POST',
     body: JSON.stringify({
       phoneNumberId: config.vapi.phoneNumberId,
       customer: { number: input.phone },
       assistant,
+      metadata: {
+        dial_version: '1',
+        dial_phone: input.phone,
+        dial_claims: input.claims,
+        dial_business_name: input.business_name || null,
+        dial_context: input.context || null,
+      },
     }),
   });
+}
 
-  const call = await pollUntilEnded(created.id);
-  return normalize(call, assistant, input);
+function inputFromMetadata(call) {
+  const m = call.metadata;
+  if (!m || m.dial_version !== '1' || !Array.isArray(m.dial_claims)) return null;
+  return {
+    phone: m.dial_phone,
+    claims: m.dial_claims,
+    business_name: m.dial_business_name || undefined,
+    context: m.dial_context || undefined,
+  };
 }
 
 async function pollUntilEnded(callId) {

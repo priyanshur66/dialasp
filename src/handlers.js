@@ -3,7 +3,7 @@
 
 import { config, isLive, paymentsEnabled, settlementEnabled, priceDisplay } from './config.js';
 import { TOOLS, mcpToolList, VERIFY_BUSINESS } from './tools.js';
-import { placeVerificationCall } from './vapi.js';
+import { placeVerificationCall, beginVerificationCall, fetchVerificationCall } from './vapi.js';
 import { buildEnvelope, verifyEnvelope, PROOF_VERSION } from './proof.js';
 import { publicKeyFor } from './crypto.js';
 import { createLimiter } from './limits.js';
@@ -97,6 +97,51 @@ export async function verifyBusiness(rawInput, { issuedAt, ip = 'unknown' }) {
     throw new ToolError(502, err.code || 'CALL_FAILED', err.message);
   }
   return buildEnvelope({ input, result, issuedAt });
+}
+
+/**
+ * Async variant: start the call, hand back a job id. Payment has already been taken by this
+ * point, so the caller must always be able to get back what they bought — see getVerification.
+ */
+export async function beginVerifyBusiness(rawInput, { ip = 'unknown' }) {
+  const input = validate(rawInput);
+  limiter.check({ phone: input.phone, ip });
+  try {
+    limiter.record({ phone: input.phone, ip });
+    const { call_id, status } = await beginVerificationCall(input);
+    return {
+      status: 'dialing',
+      call_status: status,
+      call_id,
+      poll_url: `${config.publicUrl}/v1/calls/${call_id}`,
+      poll_after_seconds: 15,
+      note: 'The call is in progress. Poll poll_url until it returns a signed proof envelope.',
+    };
+  } catch (err) {
+    throw new ToolError(502, err.code || 'CALL_FAILED', err.message);
+  }
+}
+
+/** Retrieve (or re-retrieve) the envelope for a call. Idempotent and free to call again. */
+export async function getVerification(callId, { issuedAt }) {
+  let found;
+  try {
+    found = await fetchVerificationCall(callId);
+  } catch (err) {
+    throw new ToolError(502, err.code || 'CALL_LOOKUP_FAILED', err.message);
+  }
+  if (found.status === 'not_found') {
+    throw new ToolError(404, 'CALL_NOT_FOUND', 'No Dial call with that id');
+  }
+  if (found.status === 'pending') {
+    return {
+      status: 'dialing',
+      call_status: found.callStatus,
+      call_id: callId,
+      poll_after_seconds: 10,
+    };
+  }
+  return buildEnvelope({ input: found.input, result: found.result, issuedAt });
 }
 
 export function verifyProof(envelope) {
