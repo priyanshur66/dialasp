@@ -41,7 +41,7 @@ export const config = {
     assetVersion: env.X402_ASSET_VERSION || '1',
     decimals: Number(env.X402_ASSET_DECIMALS || 6),
     payTo: required('PAY_TO'),
-    priceAtomic: env.DIAL_PRICE_ATOMIC || '500000', // 0.50 USD₮0 at 6 decimals
+    priceAtomic: env.DIAL_PRICE_ATOMIC || '100000', // 0.10 USD₮0 at 6 decimals
     maxTimeoutSeconds: Number(env.X402_MAX_TIMEOUT_SECONDS || 300),
   },
 
