@@ -20,6 +20,7 @@ import {
   ToolError,
 } from './handlers.js';
 import { LimitError } from './limits.js';
+import { landingPage } from './landing.js';
 
 export const app = new Hono();
 
@@ -75,7 +76,7 @@ if (paymentsEnabled) {
 
 // ---- routes ----
 
-app.get('/', (c) => c.json({ service: 'dial', docs: `${config.publicUrl}/v1/capabilities` }));
+app.get('/', (c) => c.html(landingPage()));
 
 app.get('/health', (c) => c.json({ ok: true, ...startupReport() }));
 
