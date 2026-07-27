@@ -27,7 +27,7 @@ function refusal(fn) {
 }
 
 test('an allowed destination passes', () => {
-  const l = make({ allowedDestinations: ['+9184489', '+1447'] });
+  const l = make({ allowedDestinations: ['+1555', '+1447'] });
   l.check(IN('+15551234567'));
   l.check(IN('+14472749286'));
 });

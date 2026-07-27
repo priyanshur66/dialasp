@@ -11,7 +11,16 @@
 set -uo pipefail
 BASE="${DIAL_BASE:-https://dial-woad.vercel.app}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-CLAIMS="${DIAL_CLAIMS:-$HERE/demo-claims.json}"
+# demo-claims.json is committed with a placeholder number, because a real one does not belong
+# in a public repo. Drop a gitignored demo-claims.local.json next to it to dial for real.
+CLAIMS="${DIAL_CLAIMS:-}"
+if [ -z "$CLAIMS" ]; then
+  if [ -f "$HERE/demo-claims.local.json" ]; then
+    CLAIMS="$HERE/demo-claims.local.json"
+  else
+    CLAIMS="$HERE/demo-claims.json"
+  fi
+fi
 
 b()  { printf '\033[1m%s\033[0m\n' "$1"; }
 dim(){ printf '\033[2m%s\033[0m\n' "$1"; }

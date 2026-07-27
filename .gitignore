@@ -6,3 +6,4 @@ node_modules/
 .vercel
 .agents/
 .claude/
+scripts/demo-claims.local.json
