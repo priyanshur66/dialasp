@@ -24,8 +24,11 @@ export const config = {
     // Stay comfortably inside the x402 maxTimeoutSeconds budget.
     pollDeadlineMs: Number(env.VAPI_POLL_DEADLINE_MS || 240000),
     // Vapi's own voice set (Elliot, Paige, Kylie...) is legacy and rejected at create time.
+    // `cedar` and `marin` pass validation but fail at runtime with
+    // pipeline-error-openai-voice-failed: they are realtime-API voices, and this assistant
+    // runs a separate TTS stage. Standard TTS voices only.
     voiceProvider: env.VAPI_VOICE_PROVIDER || 'openai',
-    voiceId: env.VAPI_VOICE_ID || 'cedar',
+    voiceId: env.VAPI_VOICE_ID || 'alloy',
     modelProvider: env.VAPI_MODEL_PROVIDER || 'openai',
     model: env.VAPI_MODEL || 'gpt-4o',
   },

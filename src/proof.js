@@ -17,9 +17,9 @@ export const PROOF_VERSION = 'dial-proof/1';
 function selfChecks(input, result) {
   const claimsCovered = result.claim_results.length === input.claims.length;
   const claimsMatch = result.claim_results.every((cr, i) => cr.claim === input.claims[i]);
+  const haystack = normalizeSpeech(result.transcript);
   const transcriptMentionsClaims =
-    result.transcript.length > 0 &&
-    input.claims.every((c) => overlaps(result.transcript.toLowerCase(), c.toLowerCase()));
+    result.transcript.length > 0 && input.claims.every((c) => overlaps(haystack, c));
 
   return [
     { check: 'all_claims_have_a_result', passed: claimsCovered },
@@ -31,11 +31,25 @@ function selfChecks(input, result) {
   ];
 }
 
+/**
+ * Speech-to-text renders spoken identifiers letter by letter — "XYZ" becomes "x y z",
+ * "4471" becomes "4 4 7 1". Collapsing to bare alphanumerics makes the transcript
+ * comparable to the written claim without loosening the test.
+ */
+function normalizeSpeech(text) {
+  return text.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
 /** Loose containment test — the transcript paraphrases claims, so require token overlap not equality. */
-function overlaps(haystack, claim) {
-  const tokens = claim.split(/\W+/).filter((t) => t.length > 3);
+function overlaps(normalizedHaystack, claim) {
+  const tokens = claim
+    .toLowerCase()
+    .split(/\W+/)
+    .filter((t) => t.length > 3)
+    .map(normalizeSpeech)
+    .filter(Boolean);
   if (tokens.length === 0) return true;
-  const hits = tokens.filter((t) => haystack.includes(t)).length;
+  const hits = tokens.filter((t) => normalizedHaystack.includes(t)).length;
   return hits / tokens.length >= 0.5;
 }
 

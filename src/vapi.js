@@ -119,7 +119,7 @@ function normalize(call, assistant, input) {
     call_id: call.id,
     verdict: structured.verdict || inferVerdict(call),
     answered_by: structured.answered_by || 'no_answer',
-    claim_results: structured.claim_results || input.claims.map((c) => ({ claim: c, result: 'unclear' })),
+    claim_results: alignClaims(input.claims, structured.claim_results),
     spoken_reason: structured.spoken_reason || '',
     summary: call.analysis?.summary || '',
     ended_reason: call.endedReason || null,
@@ -132,6 +132,22 @@ function normalize(call, assistant, input) {
     recording_hash: recordingUrl ? hashValue(recordingUrl) : null,
     engine_prompt_hash: hashValue(assistant.model.messages[0].content),
   };
+}
+
+/**
+ * The model paraphrases claims when it reports back ("if you are XYZ Trading BV" for
+ * "You are XYZ Trading BV"), so the envelope must re-anchor each result to the caller's
+ * exact wording — a proof that echoes altered inputs is not echoing inputs at all.
+ * What the model actually said is preserved in `reported_claim` rather than discarded.
+ */
+function alignClaims(claims, reported) {
+  return claims.map((claim, i) => {
+    const r = Array.isArray(reported) ? reported[i] : undefined;
+    if (!r) return { claim, result: 'unclear', quote: '' };
+    const out = { claim, result: r.result || 'unclear', quote: r.quote || '' };
+    if (r.claim && r.claim !== claim) out.reported_claim = r.claim;
+    return out;
+  });
 }
 
 function inferVerdict(call) {
