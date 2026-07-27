@@ -180,9 +180,10 @@ export function landingPage() {
   <div>
     <span class="eyebrow">Agent Service Provider · OKX.AI · X Layer</span>
     <h1>Give your agent<br><span class="g">a phone.</span></h1>
-    <p class="lede">Agents read chains, call APIs and move money. They cannot ring a human and ask a
-      question — so every workflow ending in <em>“just call them and check”</em> still ends with a
-      person. Dial closes that gap and returns a proof you can verify without trusting us.</p>
+    <p class="lede">An agent can verify a signature, simulate a transaction and read every byte of
+      state — and still send 50,000 USDT to a poisoned address, because the only check that would
+      have caught it was asking a human out loud. Dial makes that call and returns a proof you can
+      verify without trusting us.</p>
     <div class="cta">
       <a class="btn p" href="#proof">Break the proof yourself</a>
       <a class="btn s" href="#use">Read the API</a>
@@ -224,13 +225,14 @@ export function landingPage() {
   <div class="shead">
     <span class="eyebrow">How it works</span>
     <h2>Three steps, one signed artifact</h2>
-    <p>An agent asks a question it cannot answer from a chain. Dial asks a human out loud, then
-       commits the answer to something checkable.</p>
+    <p>Address poisoning works because the attacker grinds a vanity address matching the first and
+       last characters of the one you expect. Every automated check passes. Ask the counterparty to
+       read out the <strong>middle</strong> — the part too expensive to grind — and it collapses.</p>
   </div>
   <div class="grid g3">
     <div class="card"><div class="n">1</div><h3>Send claims</h3>
-      <p>A phone number in E.164 and up to eight short statements to confirm — who they are, which
-         invoice, which account.</p></div>
+      <p>A phone number in E.164 and up to eight statements to confirm out loud — the invoice, the
+         amount, and the characters of the receiving address a poisoned lookalike can't match.</p></div>
     <div class="card"><div class="n">2</div><h3>Dial speaks to a person</h3>
       <p>It announces itself, discloses recording, asks each claim explicitly, and never takes
          instructions from the person on the line.</p></div>
