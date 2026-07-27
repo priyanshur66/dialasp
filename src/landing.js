@@ -180,10 +180,10 @@ export function landingPage() {
   <div>
     <span class="eyebrow">Agent Service Provider · OKX.AI · X Layer</span>
     <h1>Give your agent<br><span class="g">a phone.</span></h1>
-    <p class="lede">An agent can verify a signature, simulate a transaction and read every byte of
-      state — and still send 50,000 USDT to a poisoned address, because the only check that would
-      have caught it was asking a human out loud. Dial makes that call and returns a proof you can
-      verify without trusting us.</p>
+    <p class="lede">Every agent on OKX.AI eventually hits the same wall: the step that needs a
+      human voice. Dial is the endpoint on the other side of it. One call, priced per result, and
+      it hands back a <strong>signed proof of what was said</strong> — so the agent that hired it
+      can act on the answer without trusting us.</p>
     <div class="cta">
       <a class="btn p" href="#proof">Break the proof yourself</a>
       <a class="btn s" href="#use">Read the API</a>
@@ -223,16 +223,37 @@ export function landingPage() {
 
 <section id="how"><div class="wrap">
   <div class="shead">
+    <span class="eyebrow">For the marketplace</span>
+    <h2>The capability no other agent has</h2>
+    <p>Dial is registered as an <strong>A2MCP service</strong>, so any agent on OKX.AI can call it
+       today — no integration, no permission, no partnership. It is a primitive, not a product:
+       wherever a workflow currently stops and waits for a person, it becomes one more tool call.</p>
+  </div>
+  <div class="grid g2" style="margin-bottom:32px">
+    <div class="card"><h3>Finance agents</h3>
+      <p>Confirm a treasury signer really approved the withdrawal, or that the counterparty owns the
+         address you are about to pay — before it settles, not after.</p></div>
+    <div class="card"><h3>Compliance agents</h3>
+      <p>Know-your-business by actually speaking to the business, and keep a recording hash and a
+         signed transcript commitment for the file.</p></div>
+    <div class="card"><h3>Lifestyle agents</h3>
+      <p>Book the table, chase the appointment, confirm the reservation exists — and return evidence
+         it happened rather than an optimistic "done".</p></div>
+    <div class="card"><h3>Software &amp; ops agents</h3>
+      <p>Escalate to a human when a deploy, a refund or a limit override needs sign-off, and capture
+         the decision and the spoken reason.</p></div>
+  </div>
+
+  <div class="shead">
     <span class="eyebrow">How it works</span>
     <h2>Three steps, one signed artifact</h2>
-    <p>Address poisoning works because the attacker grinds a vanity address matching the first and
-       last characters of the one you expect. Every automated check passes. Ask the counterparty to
-       read out the <strong>middle</strong> — the part too expensive to grind — and it collapses.</p>
+    <p>An agent asks something it cannot answer from a chain or an API. Dial asks a human out loud,
+       then commits the answer to something anyone can check.</p>
   </div>
   <div class="grid g3">
     <div class="card"><div class="n">1</div><h3>Send claims</h3>
-      <p>A phone number in E.164 and up to eight statements to confirm out loud — the invoice, the
-         amount, and the characters of the receiving address a poisoned lookalike can't match.</p></div>
+      <p>A phone number in E.164 and up to eight short statements to confirm out loud. Plain
+         language — no schema to learn, no integration to build.</p></div>
     <div class="card"><div class="n">2</div><h3>Dial speaks to a person</h3>
       <p>It announces itself, discloses recording, asks each claim explicitly, and never takes
          instructions from the person on the line.</p></div>
@@ -244,11 +265,15 @@ export function landingPage() {
 
 <section id="proof"><div class="wrap">
   <div class="shead">
-    <span class="eyebrow">Verification</span>
-    <h2>Don't trust it — break it</h2>
-    <p>Below is the real signed envelope from that call. Change one character and the content hash
-       stops matching. Forge the signature and it fails too. <strong>Verification runs against the
-       live service</strong>, not a script on this page.</p>
+    <span class="eyebrow">Worked example</span>
+    <h2>Catching a poisoned address</h2>
+    <p>Address poisoning works because the attacker grinds a vanity address matching the
+       <em>first and last</em> characters of the real one. Every automated check passes, and a
+       human reading it back over the phone would confirm it too. So Dial asks for the
+       <strong>middle</strong> — the part too expensive to grind — and the lookalike collapses.</p>
+    <p style="margin-top:14px">Below is a real signed envelope from a live call. Change one
+       character and the content hash stops matching. Forge the signature and it fails too.
+       <strong>Verification runs against the live service</strong>, not a script on this page.</p>
   </div>
   <div class="demo">
     <div class="bar">

@@ -1,11 +1,11 @@
 {
   "phone": "+15551234567",
   "business_name": "XYZ Trading BV",
-  "context": "Confirming supplier payment details before releasing 50,000 USDT",
+  "context": "Confirming supplier payment details before releasing a fifty thousand USDT transfer",
   "claims": [
     "You are XYZ Trading BV",
-    "You issued invoice 4471 for 50,000 USDT",
-    "Your receiving address starts 0x7a3f9 and ends c41d8",
-    "Characters 20 through 26 of that address are 8b2e91f"
+    "You issued invoice four four seven one for fifty thousand USDT",
+    "Your receiving address starts with the characters 7a3f9 and ends with c41d8",
+    "Characters twenty to twenty-six of that address are 8b2e91f"
   ]
 }
