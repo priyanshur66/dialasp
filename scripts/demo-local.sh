@@ -21,15 +21,36 @@ if [ ! -f .env ]; then
   echo "no .env here — copy .env.example and fill it in"; exit 1
 fi
 
-# Re-fetch mode needs a server too, but never a fresh call.
-if ! curl -sf "http://localhost:$PORT/health" >/dev/null 2>&1; then
+paywall_on() {  # a healthy server is not necessarily the right server
+  curl -sf "http://localhost:$PORT/health" 2>/dev/null \
+    | python3 -c "import sys,json;print('yes' if json.load(sys.stdin).get('paymentsEnabled') else 'no')" 2>/dev/null
+}
+
+# Reuse a running instance only if its paywall is off. An ordinary `npm run dev` server has
+# PAY_TO set and will answer /health perfectly well while refusing every call with a 402.
+STATE=$(paywall_on)
+if [ "$STATE" = "yes" ]; then
+  dim "an instance is running on :$PORT with the paywall ON — restarting it for the demo…"
+  pkill -f "src/server.js" 2>/dev/null
+  sleep 1.5
+  STATE=""
+fi
+
+if [ -z "$STATE" ] || [ "$STATE" != "no" ]; then
   dim "starting a local instance on :$PORT (paywall off)…"
   PAY_TO= node --env-file=.env -e "process.env.PAY_TO=''; await import('./src/server.js');" \
     > /tmp/dial-demo-server.log 2>&1 &
   for _ in $(seq 1 25); do
     sleep 0.4
-    curl -sf "http://localhost:$PORT/health" >/dev/null 2>&1 && break
+    [ "$(paywall_on)" = "no" ] && break
   done
+fi
+
+if [ "$(paywall_on)" != "no" ]; then
+  echo "could not get a paywall-free instance on :$PORT"
+  echo "something else may be holding the port — check /tmp/dial-demo-server.log"
+  tail -5 /tmp/dial-demo-server.log 2>/dev/null
+  exit 1
 fi
 
 if ! curl -sf "http://localhost:$PORT/health" >/dev/null 2>&1; then
