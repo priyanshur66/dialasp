@@ -131,13 +131,6 @@ export function landingPage() {
   .card p{margin:0;color:var(--dim);font-size:14.5px}
   .card.hl{border-color:rgba(61,220,151,.3);background:linear-gradient(180deg,rgba(61,220,151,.05),var(--raise))}
 
-  /* ---- transcript ---- */
-  .tr{display:grid;gap:8px;font-size:14.5px}
-  .tr div{padding:10px 14px;border-radius:12px;max-width:80%}
-  .tr .a{background:var(--raise2);border:1px solid var(--line)}
-  .tr .u{background:rgba(61,220,151,.08);border:1px solid rgba(61,220,151,.26);margin-left:auto}
-  .who{font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--faint);display:block;margin-bottom:3px}
-
   /* ---- demo ---- */
   .demo{background:var(--raise);border:1px solid var(--line2);border-radius:15px;overflow:hidden}
   .bar{display:flex;flex-wrap:wrap;gap:8px;padding:13px;border-bottom:1px solid var(--line);align-items:center}
@@ -244,25 +237,6 @@ export function landingPage() {
     <div class="card hl"><div class="n">3</div><h3>Get a signed proof</h3>
       <p>Per-claim verdict, spoken quotes, transcript and recording hashes, and a signature over a
          hash anyone can recompute.</p></div>
-  </div>
-</div></section>
-
-<section><div class="wrap">
-  <div class="shead">
-    <span class="eyebrow">Evidence</span>
-    <h2>A real call, 77 seconds</h2>
-    <p>Verbatim from call <code>019fa362…2856e</code>. Speech-to-text spells identifiers out loud,
-       which is why the transcript reads “x y z trading b v”.</p>
-  </div>
-  <div class="tr">
-    <div class="a"><span class="who">Dial</span>Hi. This is an automated verification call, and it is being recorded. I have a couple of quick questions to confirm some details. Is now an okay time?</div>
-    <div class="u"><span class="who">Supplier</span>Yes.</div>
-    <div class="a"><span class="who">Dial</span>Can you confirm if you are x y z trading b v?</div>
-    <div class="u"><span class="who">Supplier</span>Yes.</div>
-    <div class="a"><span class="who">Dial</span>Did you issue invoice number 4 4 7 1?</div>
-    <div class="u"><span class="who">Supplier</span>Yes.</div>
-    <div class="a"><span class="who">Dial</span>Can you confirm if your bank account ends in 8 8 9 0?</div>
-    <div class="u"><span class="who">Supplier</span>Yes.</div>
   </div>
 </div></section>
 
