@@ -7,7 +7,7 @@ import { paymentMiddlewareFromConfig } from '@okxweb3/x402-hono';
 // parsePrice, so it cannot build challenges.
 import { ExactEvmScheme } from '@okxweb3/x402-evm/exact/server';
 
-import { createFacilitator } from './facilitator.js';
+import { createFacilitator, facilitatorStatus } from './facilitator.js';
 import { config, isLive, paymentsEnabled, startupReport } from './config.js';
 import { VERIFY_BUSINESS, CAPABILITIES } from './tools.js';
 import {
@@ -78,7 +78,7 @@ if (paymentsEnabled) {
 
 app.get('/', (c) => c.html(landingPage()));
 
-app.get('/health', (c) => c.json({ ok: true, ...startupReport() }));
+app.get('/health', (c) => c.json({ ok: true, ...startupReport(), facilitator: facilitatorStatus() }));
 
 app.on(['GET', 'POST'], CAPABILITIES.path, (c) => c.json(capabilities()));
 

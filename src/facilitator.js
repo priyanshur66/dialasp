@@ -49,14 +49,71 @@ class ChallengeOnlyFacilitator {
   }
 }
 
+/**
+ * The OKX client is the real one and the only one that can verify a payment — a
+ * challenge-only deployment fails OKX's listing review, because there is nothing for the
+ * reviewer's payment to settle against.
+ *
+ * Its getSupported() is a signed network call made at boot. Bad credentials, a rotated
+ * secret or an OKX outage would otherwise reject during startup and take the service down,
+ * so a failed sync degrades to issuing challenges instead of dying. The failure is logged
+ * loudly rather than hidden: challenges keep working, payments do not, and /health says so.
+ */
+class ResilientOKXFacilitator {
+  constructor(client) {
+    this.client = client;
+    this.fallback = new ChallengeOnlyFacilitator();
+    this.degraded = false;
+  }
+
+  async getSupported() {
+    try {
+      const supported = await this.client.getSupported();
+      this.degraded = false;
+      facilitatorState = { kind: 'okx', reachable: true, error: null };
+      return supported;
+    } catch (err) {
+      this.degraded = true;
+      facilitatorState = { kind: 'okx', reachable: false, error: String(err?.message ?? err) };
+      console.error(
+        `[dial] OKX facilitator getSupported failed (${err?.message ?? err}). ` +
+          'Issuing challenges but cannot verify payments — check OKX_API_KEY / OKX_SECRET_KEY / OKX_PASSPHRASE.',
+      );
+      return this.fallback.getSupported();
+    }
+  }
+
+  verify(...args) {
+    return this.client.verify(...args);
+  }
+
+  settle(...args) {
+    return this.client.settle(...args);
+  }
+
+  getSettleStatus(...args) {
+    return this.client.getSettleStatus?.(...args);
+  }
+}
+
+// Whether the live facilitator answered at boot. Resubmitting a listing without knowing this
+// is how you get rejected twice for the same reason.
+let facilitatorState = { kind: 'challenge-only', reachable: false, error: null };
+
+export function facilitatorStatus() {
+  return { ...facilitatorState };
+}
+
 export function createFacilitator() {
   if (settlementEnabled) {
-    return new OKXFacilitatorClient({
-      apiKey: config.facilitator.apiKey,
-      secretKey: config.facilitator.secretKey,
-      passphrase: config.facilitator.passphrase,
-      syncSettle: config.facilitator.syncSettle,
-    });
+    return new ResilientOKXFacilitator(
+      new OKXFacilitatorClient({
+        apiKey: config.facilitator.apiKey,
+        secretKey: config.facilitator.secretKey,
+        passphrase: config.facilitator.passphrase,
+        syncSettle: config.facilitator.syncSettle,
+      }),
+    );
   }
   return new ChallengeOnlyFacilitator();
 }
