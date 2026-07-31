@@ -66,21 +66,35 @@ class ResilientOKXFacilitator {
     this.degraded = false;
   }
 
+  /**
+   * Retries before giving up: this runs during cold start, and a first attempt has been seen
+   * to fail with a bare "fetch failed" while the very same call succeeds moments later from
+   * the same host. One unlucky boot would otherwise leave the process unable to settle for
+   * its whole life, which is precisely what fails a listing review.
+   */
   async getSupported() {
-    try {
-      const supported = await this.client.getSupported();
-      this.degraded = false;
-      facilitatorState = { kind: 'okx', reachable: true, error: null };
-      return supported;
-    } catch (err) {
-      this.degraded = true;
-      facilitatorState = { kind: 'okx', reachable: false, error: String(err?.message ?? err) };
-      console.error(
-        `[dial] OKX facilitator getSupported failed (${err?.message ?? err}). ` +
-          'Issuing challenges but cannot verify payments — check OKX_API_KEY / OKX_SECRET_KEY / OKX_PASSPHRASE.',
-      );
-      return this.fallback.getSupported();
+    const attempts = 3;
+    let lastErr;
+    for (let i = 1; i <= attempts; i++) {
+      try {
+        const supported = await this.client.getSupported();
+        this.degraded = false;
+        facilitatorState = { kind: 'okx', reachable: true, error: null, attempts: i };
+        return supported;
+      } catch (err) {
+        lastErr = err;
+        if (i < attempts) await new Promise((r) => setTimeout(r, 400 * i));
+      }
     }
+
+    this.degraded = true;
+    const msg = String(lastErr?.message ?? lastErr);
+    facilitatorState = { kind: 'okx', reachable: false, error: msg, attempts };
+    console.error(
+      `[dial] OKX facilitator getSupported failed after ${attempts} attempts (${msg}). ` +
+        'Issuing challenges; verify/settle will still be attempted per request.',
+    );
+    return this.fallback.getSupported();
   }
 
   verify(...args) {
