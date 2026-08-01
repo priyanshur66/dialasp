@@ -127,6 +127,69 @@ export const ERRORS = [
   { status: 504, code: 'CALL_TIMEOUT', meaning: 'The call did not finish inside the time budget.' },
 ];
 
+/**
+ * The manifest shape that OKX's listing review recognises: `status` plus a `tools` array whose
+ * entries carry name, description and an inputSchema with a described, exampled property per
+ * parameter. Approved A2MCP services on the marketplace serve exactly this on a GET, and a
+ * checker looking for tools[].inputSchema.properties[].description finds nothing in a
+ * bespoke shape however thorough that shape is.
+ */
+export function toolManifest() {
+  return {
+    status: 'ok',
+    tools: [
+      {
+        name: VERIFY_BUSINESS.name,
+        description:
+          `${serviceDocs().summary} Costs ${priceDisplay()} ${config.payment.assetName} per ` +
+          `completed call, settled with x402 on ${config.payment.network}.`,
+        inputSchema: VERIFY_BUSINESS.inputSchema,
+        outputSchema: OUTPUT_SCHEMA,
+        examples: [{ request: EXAMPLE_REQUEST, response: EXAMPLE_RESPONSE }],
+      },
+    ],
+  };
+}
+
+export const OUTPUT_SCHEMA = {
+  type: 'object',
+  title: 'Signed proof envelope',
+  description:
+    'Everything asserted about the call, plus the material needed to verify it without trusting ' +
+    'this service.',
+  properties: {
+    'result.verdict': {
+      type: 'string',
+      title: 'Verdict',
+      description: 'Overall outcome of the call.',
+      enum: Object.keys(VERDICTS),
+    },
+    'result.answered_by': {
+      type: 'string',
+      title: 'Answered by',
+      description: 'Who or what picked up.',
+      enum: ['human', 'voicemail', 'ivr', 'no_answer'],
+    },
+    'result.claim_results': {
+      type: 'array',
+      title: 'Per-claim results',
+      description:
+        'One entry per claim you sent, in the same order: { claim, result, quote }, where result ' +
+        'is confirmed, denied, unclear or refused and quote is what the person actually said.',
+    },
+    'result.duration_s': { type: 'integer', title: 'Duration', description: 'Answered call length in seconds.' },
+    'evidence.transcript_hash': { type: 'string', title: 'Transcript hash', description: 'SHA-256 of the full transcript.' },
+    'evidence.recording_hash': { type: 'string', title: 'Recording hash', description: 'SHA-256 of the recording URL, or null.' },
+    'self_checks': {
+      type: 'array',
+      title: 'Self-checks',
+      description: 'Ground-truth assertions about the call, published whether they pass or fail.',
+    },
+    'proof.content_hash': { type: 'string', title: 'Content hash', description: 'SHA-256 of the canonicalized envelope minus the proof block.' },
+    'proof.signature': { type: 'string', title: 'Signature', description: 'secp256k1 signature over content_hash.' },
+  },
+};
+
 export function serviceDocs() {
   const url = `${config.publicUrl}${VERIFY_BUSINESS.path}`;
   return {

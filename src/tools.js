@@ -13,34 +13,68 @@ export const VERIFY_BUSINESS = {
     'onboarding a supplier, or acting on an invoice.',
   paid: true,
   path: '/v1/verify-business',
+  // Every property carries a title, a description and concrete examples. This schema is the
+  // single source of truth for the MCP tools/list reply, the capabilities manifest and the
+  // documentation served at the endpoint, so a caller reads the same parameter detail wherever
+  // they look.
   inputSchema: {
     type: 'object',
+    title: 'Counterparty phone check request',
     required: ['phone', 'claims'],
     additionalProperties: false,
     properties: {
       phone: {
         type: 'string',
-        description: 'Destination in E.164 format, e.g. +14155550123',
+        title: 'Phone',
+        description:
+          'The number to call, in E.164 format including the country code. Destinations may be ' +
+          'restricted by an allowlist; the free capabilities endpoint reports the active policy.',
         pattern: '^\\+[1-9]\\d{6,14}$',
+        examples: ['+14155550123', '+442071838750'],
       },
       claims: {
         type: 'array',
-        description: 'Statements to confirm or deny out loud. Keep each one atomic.',
+        title: 'Claims',
+        description:
+          'Statements to confirm or deny out loud, one per item. Keep each atomic — one fact per ' +
+          'claim — because each is asked and scored separately in the result.',
         minItems: 1,
         maxItems: 8,
-        items: { type: 'string', minLength: 3, maxLength: 300 },
+        items: {
+          type: 'string',
+          minLength: 3,
+          maxLength: 300,
+          title: 'Claim',
+          description: 'A single factual statement the person on the call can confirm or deny.',
+          examples: ['You are XYZ Trading BV', 'You issued invoice 4471 for fifty thousand USDT'],
+        },
+        examples: [['You are XYZ Trading BV', 'You issued invoice 4471']],
       },
       business_name: {
         type: 'string',
-        description: 'Who we expect to reach. Used to detect wrong-number and impersonation.',
+        title: 'Business name',
+        description:
+          'Who you expect to reach. Used to detect a wrong number or an impersonator, and spoken ' +
+          'back during the call.',
         maxLength: 200,
+        examples: ['XYZ Trading BV'],
       },
       context: {
         type: 'string',
-        description: 'Why the call is being made. Spoken as the reason for calling.',
+        title: 'Context',
+        description:
+          'Why the call is being made. Spoken to the person as the reason for calling, so phrase ' +
+          'it the way you would want it said aloud.',
         maxLength: 500,
+        examples: ['Confirming supplier payment details before releasing a transfer'],
       },
-      language: { type: 'string', description: 'BCP-47 tag, defaults to en-US', default: 'en-US' },
+      language: {
+        type: 'string',
+        title: 'Language',
+        description: 'BCP-47 language tag for the call.',
+        default: 'en-US',
+        examples: ['en-US', 'en-GB'],
+      },
     },
   },
 };

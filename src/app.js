@@ -21,7 +21,7 @@ import {
 } from './handlers.js';
 import { LimitError } from './limits.js';
 import { landingPage } from './landing.js';
-import { serviceDocs, serviceDocsHtml, EXAMPLE_REQUEST, PARAMETERS } from './docs.js';
+import { serviceDocs, serviceDocsHtml, toolManifest, EXAMPLE_REQUEST, PARAMETERS } from './docs.js';
 
 export const app = new Hono();
 
@@ -93,7 +93,10 @@ app.on(['GET', 'POST'], CAPABILITIES.path, (c) => c.json(capabilities()));
 // spending anything. Browsers get the readable page, machines get the same content as JSON.
 app.get(VERIFY_BUSINESS.path, (c) => {
   const wantsHtml = (c.req.header('accept') || '').includes('text/html');
-  return wantsHtml ? c.html(serviceDocsHtml()) : c.json(serviceDocs());
+  if (wantsHtml) return c.html(serviceDocsHtml());
+  // The recognised manifest keys come first, so a checker reading status/tools finds them at
+  // the top level; the prose reference rides along underneath for anyone reading by hand.
+  return c.json({ ...toolManifest(), ...serviceDocs() });
 });
 
 app.post(VERIFY_BUSINESS.path, async (c) => {
@@ -111,6 +114,10 @@ app.get('/v1/calls/:id', async (c) => {
 });
 
 app.post('/v1/verify-proof', async (c) => c.json(verifyProof(await safeJson(c))));
+
+// MCP is JSON-RPC over POST, but a GET here should still describe the tools rather than 405 —
+// it is the first thing anyone tries when handed an /mcp URL.
+app.get('/mcp', (c) => c.json(toolManifest()));
 
 app.post('/mcp', async (c) => {
   const body = await safeJson(c);
