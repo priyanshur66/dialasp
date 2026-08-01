@@ -7,6 +7,7 @@ import { placeVerificationCall, beginVerificationCall, fetchVerificationCall } f
 import { buildEnvelope, verifyEnvelope, PROOF_VERSION } from './proof.js';
 import { publicKeyFor } from './crypto.js';
 import { createLimiter } from './limits.js';
+import { PARAMETERS, EXAMPLE_REQUEST, EXAMPLE_RESPONSE, VERDICTS, ERRORS } from './docs.js';
 
 const limiter = createLimiter(config.limits);
 export { limiter };
@@ -32,6 +33,18 @@ export function capabilities() {
       paid: t.paid,
       endpoint: `${config.publicUrl}${t.path}`,
       input_schema: t.inputSchema,
+      // Reviewers and agent authors both read this endpoint first; a bare JSON Schema does not
+      // tell them what a good value looks like or what comes back.
+      ...(t.name === VERIFY_BUSINESS.name
+        ? {
+            documentation: `${config.publicUrl}${t.path} (GET)`,
+            parameters: PARAMETERS,
+            example_request: EXAMPLE_REQUEST,
+            example_response: EXAMPLE_RESPONSE,
+            verdicts: VERDICTS,
+            errors: ERRORS,
+          }
+        : {}),
     })),
     limits: limiter.snapshot(),
     pricing: {

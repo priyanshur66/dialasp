@@ -62,12 +62,30 @@ export function toolByName(name) {
   return TOOLS.find((t) => t.name === name);
 }
 
-/** MCP tools/list payload. */
+/**
+ * MCP tools/list payload. The description is the only thing many agents read before deciding
+ * whether to call a tool, so it carries a worked example and the shape of the reply rather
+ * than a one-line summary.
+ */
 export function mcpToolList() {
+  const price = `${priceDisplay()} ${config.payment.assetName}`;
+  const usage = [
+    '',
+    'Example arguments:',
+    '  {"phone": "+14155550123", "business_name": "XYZ Trading BV",',
+    '   "claims": ["You are XYZ Trading BV", "You issued invoice 4471"]}',
+    '',
+    'Returns a signed proof envelope: result.verdict (CONFIRMED | DENIED | PARTIAL | UNREACHABLE |',
+    'REFUSED | WRONG_NUMBER), result.claim_results[] giving each claim a result of confirmed/denied/',
+    'unclear/refused plus the spoken quote, evidence.transcript_hash and evidence.recording_hash,',
+    'and proof.signature — a secp256k1 signature over a content hash you can recompute yourself.',
+    `Full reference: GET ${config.publicUrl}${VERIFY_BUSINESS.path}`,
+  ].join('\n');
+
   return TOOLS.map((t) => ({
     name: t.name,
     description: t.paid
-      ? `${t.description} [PAID: ${priceDisplay()} ${config.payment.assetName} per call via x402 on ${config.payment.network}]`
+      ? `${t.description}\n[PAID: ${price} per call via x402 on ${config.payment.network}]${usage}`
       : `${t.description} [FREE]`,
     inputSchema: t.inputSchema,
   }));

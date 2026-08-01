@@ -21,6 +21,7 @@ import {
 } from './handlers.js';
 import { LimitError } from './limits.js';
 import { landingPage } from './landing.js';
+import { serviceDocs, serviceDocsHtml, EXAMPLE_REQUEST, PARAMETERS } from './docs.js';
 
 export const app = new Hono();
 
@@ -49,11 +50,16 @@ if (paymentsEnabled) {
       resource: `${config.publicUrl}${VERIFY_BUSINESS.path}`,
       description: VERIFY_BUSINESS.description,
       mimeType: 'application/json',
+      // Even the refusal documents itself: a caller who has not paid still learns what the
+      // endpoint takes, what it returns, and where the full reference lives.
       unpaidResponseBody: () => ({
         contentType: 'application/json',
         body: {
           error: 'payment_required',
           message: `${VERIFY_BUSINESS.name} costs ${config.payment.priceAtomic} atomic units of ${config.payment.assetName} on ${config.payment.network}.`,
+          documentation: `${config.publicUrl}${VERIFY_BUSINESS.path} (GET, free)`,
+          example_request: EXAMPLE_REQUEST,
+          parameters: PARAMETERS.map((p) => ({ name: p.name, type: p.type, required: p.required })),
           free_alternative: `${config.publicUrl}${CAPABILITIES.path}`,
         },
       }),
@@ -81,6 +87,14 @@ app.get('/', (c) => c.html(landingPage()));
 app.get('/health', (c) => c.json({ ok: true, ...startupReport(), facilitator: facilitatorStatus() }));
 
 app.on(['GET', 'POST'], CAPABILITIES.path, (c) => c.json(capabilities()));
+
+// A GET on the paid endpoint documents it rather than 404ing. Anyone inspecting the listing
+// lands here, so it has to answer "what does this take and what does it give back" without
+// spending anything. Browsers get the readable page, machines get the same content as JSON.
+app.get(VERIFY_BUSINESS.path, (c) => {
+  const wantsHtml = (c.req.header('accept') || '').includes('text/html');
+  return wantsHtml ? c.html(serviceDocsHtml()) : c.json(serviceDocs());
+});
 
 app.post(VERIFY_BUSINESS.path, async (c) => {
   const body = await safeJson(c);
