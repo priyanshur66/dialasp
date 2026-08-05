@@ -113,7 +113,7 @@ export function mcpToolList() {
     'REFUSED | WRONG_NUMBER), result.claim_results[] giving each claim a result of confirmed/denied/',
     'unclear/refused plus the spoken quote, evidence.transcript_hash and evidence.recording_hash,',
     'and proof.signature — a secp256k1 signature over a content hash you can recompute yourself.',
-    `Full reference: GET ${config.publicUrl}${VERIFY_BUSINESS.path}`,
+    `Full reference: GET ${config.publicUrl}/v1/docs`,
   ].join('\n');
 
   return TOOLS.map((t) => ({

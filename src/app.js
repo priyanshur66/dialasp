@@ -34,8 +34,10 @@ app.use('*', async (c, next) => {
 // Without PAY_TO we cannot name a payee, so the paywall stays off and the route runs free.
 // That keeps local development and the mock pipeline usable before a wallet exists.
 if (paymentsEnabled) {
+  // Approved A2MCP services answer an unpaid GET with the 402 challenge, and OKX's payment
+  // probe tests exactly that — serving documentation on GET here is what failed review.
   const routes = {
-    [`POST ${VERIFY_BUSINESS.path}`]: {
+    [VERIFY_BUSINESS.path]: {
       accepts: {
         scheme: 'exact',
         network: config.payment.network,
@@ -57,7 +59,7 @@ if (paymentsEnabled) {
         body: {
           error: 'payment_required',
           message: `${VERIFY_BUSINESS.name} costs ${config.payment.priceAtomic} atomic units of ${config.payment.assetName} on ${config.payment.network}.`,
-          documentation: `${config.publicUrl}${VERIFY_BUSINESS.path} (GET, free)`,
+          documentation: `${config.publicUrl}/v1/docs (GET, free)`,
           example_request: EXAMPLE_REQUEST,
           parameters: PARAMETERS.map((p) => ({ name: p.name, type: p.type, required: p.required })),
           free_alternative: `${config.publicUrl}${CAPABILITIES.path}`,
@@ -88,10 +90,9 @@ app.get('/health', (c) => c.json({ ok: true, ...startupReport(), facilitator: fa
 
 app.on(['GET', 'POST'], CAPABILITIES.path, (c) => c.json(capabilities()));
 
-// A GET on the paid endpoint documents it rather than 404ing. Anyone inspecting the listing
-// lands here, so it has to answer "what does this take and what does it give back" without
-// spending anything. Browsers get the readable page, machines get the same content as JSON.
-app.get(VERIFY_BUSINESS.path, (c) => {
+// Documentation lives on a free path of its own — an unpaid GET on the paid route must return
+// the 402 challenge, so it can no longer double as the docs page.
+app.get('/v1/docs', (c) => {
   const wantsHtml = (c.req.header('accept') || '').includes('text/html');
   if (wantsHtml) return c.html(serviceDocsHtml());
   // The recognised manifest keys come first, so a checker reading status/tools finds them at

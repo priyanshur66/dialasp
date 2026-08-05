@@ -37,7 +37,7 @@ export function capabilities() {
       // tell them what a good value looks like or what comes back.
       ...(t.name === VERIFY_BUSINESS.name
         ? {
-            documentation: `${config.publicUrl}${t.path} (GET)`,
+            documentation: `${config.publicUrl}/v1/docs (GET, free)`,
             parameters: PARAMETERS,
             example_request: EXAMPLE_REQUEST,
             example_response: EXAMPLE_RESPONSE,

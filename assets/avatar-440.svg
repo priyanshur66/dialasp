@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 440" width="440" height="440">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0A1322"/>
+      <stop offset="52%" stop-color="#11253F"/>
+      <stop offset="100%" stop-color="#0C3A4E"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#3DDC97"/>
+      <stop offset="100%" stop-color="#21B0F0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.68" cy="0.32" r="0.75">
+      <stop offset="0%" stop-color="#21B0F0" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#21B0F0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Full-bleed square background: marketplace spec forbids rounded corners. -->
+  <rect width="440" height="440" fill="url(#bg)"/>
+  <rect width="440" height="440" fill="url(#glow)"/>
+
+  <!-- Outgoing signal arcs -->
+  <g fill="none" stroke="url(#accent)" stroke-linecap="round">
+    <path d="M282 158 a 52 52 0 0 1 0 74" stroke-width="15"/>
+    <path d="M314 132 a 92 92 0 0 1 0 126" stroke-width="15" opacity="0.62"/>
+    <path d="M346 106 a 132 132 0 0 1 0 178" stroke-width="15" opacity="0.3"/>
+  </g>
+
+  <!-- Handset -->
+  <path d="M124 106 c 19 -12 40 -7 50 10 l 23 38 c 9 17 5 31 -10 41 l -17 11
+           c -4 3 -6 9 -3 14 10 23 29 42 52 52 5 3 10 1 14 -3 l 11 -17
+           c 10 -15 24 -19 41 -10 l 38 23 c 17 10 22 31 10 50
+           c -15 24 -43 36 -72 31 C 217 334 94 211 92 178 c -5 -29 8 -57 32 -72 z"
+        fill="#F5FAFF"/>
+
+  <!-- Verified seal -->
+  <circle cx="318" cy="318" r="62" fill="#0A1322"/>
+  <circle cx="318" cy="318" r="50" fill="url(#accent)"/>
+  <path d="M295 319 l 17 18 l 31 -37" fill="none" stroke="#0A1322"
+        stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

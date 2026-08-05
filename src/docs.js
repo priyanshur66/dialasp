@@ -255,6 +255,7 @@ export function serviceDocs() {
     },
     errors: ERRORS,
     related_endpoints: {
+      documentation: `${config.publicUrl}/v1/docs (free — this reference as HTML or JSON)`,
       capabilities: `${config.publicUrl}${CAPABILITIES.path} (free, no payment required)`,
       verify_proof: `${config.publicUrl}/v1/verify-proof (free)`,
       retrieve_call: `${config.publicUrl}/v1/calls/{call_id} (free, re-fetch an envelope)`,
@@ -329,7 +330,7 @@ export function serviceDocsHtml() {
     .map(([k, v]) => `<tr><td><code>${esc(k)}</code></td><td>${esc(v)}</td></tr>`)
     .join('')}</tbody></table>
 
-<p style="margin-top:34px" class="d">Machine-readable: <a href="${esc(VERIFY_BUSINESS.path)}">this page as JSON</a>
+<p style="margin-top:34px" class="d">Machine-readable: <a href="/v1/docs">this page as JSON</a>
 (send <code>Accept: application/json</code>) · <a href="/v1/capabilities">capabilities</a> · <a href="/">overview</a></p>
 </div></body></html>`;
 }
