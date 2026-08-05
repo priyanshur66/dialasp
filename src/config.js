@@ -61,8 +61,9 @@ export const config = {
 
   // A phone call outlives a serverless request. Where the platform kills the request before
   // the call ends, start the call and hand back a job id to poll instead of timing out and
-  // losing a result the caller already paid for.
-  asyncCalls: env.DIAL_ASYNC === 'true' || Boolean(env.VERCEL),
+  // losing a result the caller already paid for. An explicit DIAL_ASYNC always wins —
+  // previously `|| VERCEL` made false unsettable exactly where it mattered.
+  asyncCalls: env.DIAL_ASYNC ? env.DIAL_ASYNC === 'true' : Boolean(env.VERCEL),
 
   // Abuse control. Defaults are deliberately tight — an open dialer is a liability, and a
   // hackathon demo needs to reach exactly two numbers, not the global phone network.
