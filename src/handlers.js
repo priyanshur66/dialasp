@@ -211,7 +211,13 @@ export async function handleMcp(body, { issuedAt, isPaid, ip = 'unknown' }) {
           });
         }
         try {
-          return reply(asContent(await verifyBusiness(args, { issuedAt, ip })));
+          // Same contract as the REST route: where the platform cannot hold a connection for
+          // the length of a phone call, return the call_id at once and let the buyer poll the
+          // free calls endpoint for the signed result.
+          const out = config.asyncCalls
+            ? await beginVerifyBusiness(args, { ip })
+            : await verifyBusiness(args, { issuedAt, ip });
+          return reply(asContent(out));
         } catch (err) {
           return fail(-32000, err.message, { code: err.code, retryAfterSeconds: err.retryAfterSeconds });
         }

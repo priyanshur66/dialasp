@@ -2,7 +2,11 @@
 // under Vercel. Nothing here may assume a long-lived process.
 
 import { Hono } from 'hono';
-import { paymentMiddlewareFromConfig } from '@okxweb3/x402-hono';
+import {
+  paymentMiddlewareFromHTTPServer,
+  x402ResourceServer,
+  x402HTTPResourceServer,
+} from '@okxweb3/x402-hono';
 // Server-side `exact` scheme. The root export of x402-evm is the *client* half and has no
 // parsePrice, so it cannot build challenges.
 import { ExactEvmScheme } from '@okxweb3/x402-evm/exact/server';
@@ -34,52 +38,83 @@ app.use('*', async (c, next) => {
 // Without PAY_TO we cannot name a payee, so the paywall stays off and the route runs free.
 // That keeps local development and the mock pipeline usable before a wallet exists.
 if (paymentsEnabled) {
-  // Approved A2MCP services answer an unpaid GET with the 402 challenge, and OKX's payment
-  // probe tests exactly that — serving documentation on GET here is what failed review.
-  const routes = {
-    [VERIFY_BUSINESS.path]: {
-      accepts: {
-        scheme: 'exact',
-        network: config.payment.network,
-        payTo: config.payment.payTo,
-        maxTimeoutSeconds: config.payment.maxTimeoutSeconds,
-        price: {
-          asset: config.payment.asset,
-          amount: config.payment.priceAtomic,
-          extra: { name: config.payment.assetName, version: config.payment.assetVersion },
-        },
-      },
-      resource: `${config.publicUrl}${VERIFY_BUSINESS.path}`,
-      description: VERIFY_BUSINESS.description,
-      mimeType: 'application/json',
-      // Even the refusal documents itself: a caller who has not paid still learns what the
-      // endpoint takes, what it returns, and where the full reference lives.
-      unpaidResponseBody: () => ({
-        contentType: 'application/json',
-        body: {
-          error: 'payment_required',
-          message: `${VERIFY_BUSINESS.name} costs ${config.payment.priceAtomic} atomic units of ${config.payment.assetName} on ${config.payment.network}.`,
-          documentation: `${config.publicUrl}/v1/docs (GET, free)`,
-          example_request: EXAMPLE_REQUEST,
-          parameters: PARAMETERS.map((p) => ({ name: p.name, type: p.type, required: p.required })),
-          free_alternative: `${config.publicUrl}${CAPABILITIES.path}`,
-        },
-      }),
+  const accepts = {
+    scheme: 'exact',
+    network: config.payment.network,
+    payTo: config.payment.payTo,
+    maxTimeoutSeconds: config.payment.maxTimeoutSeconds,
+    price: {
+      asset: config.payment.asset,
+      amount: config.payment.priceAtomic,
+      extra: { name: config.payment.assetName, version: config.payment.assetVersion },
     },
   };
 
-  app.use(
-    paymentMiddlewareFromConfig(
-      routes,
-      createFacilitator(),
-      [{ network: config.payment.network, server: new ExactEvmScheme() }],
-      undefined,
-      undefined,
-      // Sync at boot so the resource server knows `exact` is supported on our network,
-      // which is what lets it build a well-formed 402 challenge.
-      true,
-    ),
+  // Even the refusal documents itself: a caller who has not paid still learns what the
+  // endpoint takes, what it returns, and where the full reference lives.
+  const unpaidResponseBody = () => ({
+    contentType: 'application/json',
+    body: {
+      error: 'payment_required',
+      message: `${VERIFY_BUSINESS.name} costs ${config.payment.priceAtomic} atomic units of ${config.payment.assetName} on ${config.payment.network}.`,
+      documentation: `${config.publicUrl}/v1/docs (GET, free)`,
+      example_request: EXAMPLE_REQUEST,
+      parameters: PARAMETERS.map((p) => ({ name: p.name, type: p.type, required: p.required })),
+      free_alternative: `${config.publicUrl}${CAPABILITIES.path}`,
+    },
+  });
+
+  const routes = {
+    // REST resource: every unpaid request, GET included, answers with the 402 challenge —
+    // OKX's payment probe checks exactly that.
+    [VERIFY_BUSINESS.path]: {
+      accepts,
+      resource: `${config.publicUrl}${VERIFY_BUSINESS.path}`,
+      description: VERIFY_BUSINESS.description,
+      mimeType: 'application/json',
+      unpaidResponseBody,
+    },
+    // MCP endpoint: paid by default, with the handshake exempted below. An MCP client must
+    // be able to initialize and discover tools for free, or the listing is not an MCP
+    // server at all — only invoking the paid tool costs money.
+    'POST /mcp': {
+      accepts,
+      resource: `${config.publicUrl}/mcp`,
+      description: VERIFY_BUSINESS.description,
+      mimeType: 'application/json',
+      unpaidResponseBody,
+    },
+  };
+
+  const FREE_MCP_METHODS = new Set(['initialize', 'notifications/initialized', 'ping', 'tools/list']);
+
+  const resourceServer = new x402ResourceServer(createFacilitator()).register(
+    config.payment.network,
+    new ExactEvmScheme(),
   );
+
+  const httpServer = new x402HTTPResourceServer(resourceServer, routes).onProtectedRequest(
+    async (ctx) => {
+      if (ctx.path !== '/mcp') return; // REST route: always continue to payment
+      let body;
+      try {
+        body = await ctx.adapter.getBody();
+      } catch {
+        return; // unparseable body → payment flow → 402, matching approved services
+      }
+      const method = body?.method;
+      if (FREE_MCP_METHODS.has(method)) return { grantAccess: true };
+      if (method === 'tools/call' && body?.params?.name !== VERIFY_BUSINESS.name) {
+        // Unknown tools and the free capabilities tool answer as JSON-RPC, not 402.
+        return { grantAccess: true };
+      }
+      return; // tools/call on the paid tool → payment flow
+    },
+  );
+
+  // Sync at boot so the resource server knows `exact` is supported on our network,
+  // which is what lets it build a well-formed 402 challenge.
+  app.use(paymentMiddlewareFromHTTPServer(httpServer, undefined, undefined, true));
 }
 
 // ---- routes ----
