@@ -168,11 +168,27 @@ export function verifyProof(envelope) {
 
 const PROTOCOL_VERSION = '2024-11-05';
 
-export async function handleMcp(body, { issuedAt, isPaid, ip = 'unknown' }) {
+/**
+ * Payment is enforced entirely by the x402 paywall middleware in front of this handler:
+ * a tools/call on the paid tool only ever reaches here after the middleware has verified
+ * the buyer's PAYMENT-SIGNATURE header with the facilitator. The handler must NOT
+ * re-check headers itself — it once looked for the wrong header name (X-PAYMENT, an
+ * older convention), refused a payment the middleware had already verified, and the
+ * buyer was charged for a JSON-RPC error.
+ *
+ * Returns { rpc, status }. `status` matters because the middleware settles the payment
+ * only when the HTTP status is < 400: a paid call that fails must answer with an error
+ * status so the buyer's money is never taken for an undelivered result. Free-path
+ * JSON-RPC errors (unknown tool, unknown method) stay HTTP 200 per JSON-RPC convention.
+ */
+export async function handleMcp(body, { issuedAt, ip = 'unknown' }) {
   const { id = null, method, params } = body || {};
 
-  const reply = (result) => ({ jsonrpc: '2.0', id, result });
-  const fail = (code, message, data) => ({ jsonrpc: '2.0', id, error: { code, message, data } });
+  const reply = (result) => ({ rpc: { jsonrpc: '2.0', id, result }, status: 200 });
+  const fail = (code, message, data, status = 200) => ({
+    rpc: { jsonrpc: '2.0', id, error: { code, message, data } },
+    status,
+  });
 
   switch (method) {
     case 'initialize':
@@ -183,7 +199,7 @@ export async function handleMcp(body, { issuedAt, isPaid, ip = 'unknown' }) {
       });
 
     case 'notifications/initialized':
-      return null; // notification, no response
+      return { rpc: null, status: 202 }; // notification, no response body
 
     case 'ping':
       return reply({});
@@ -199,17 +215,6 @@ export async function handleMcp(body, { issuedAt, isPaid, ip = 'unknown' }) {
         return reply(asContent(capabilities()));
       }
       if (name === VERIFY_BUSINESS.name) {
-        // Payment is enforced at the HTTP layer for the REST route. Over MCP we require the
-        // caller to have paid for this request, otherwise we point them at the paid endpoint.
-        if (paymentsEnabled && !isPaid) {
-          return fail(-32001, 'Payment required', {
-            paid_endpoint: `${config.publicUrl}${VERIFY_BUSINESS.path}`,
-            price: priceDisplay(),
-            asset: config.payment.assetName,
-            network: config.payment.network,
-            protocol: 'x402',
-          });
-        }
         try {
           // Same contract as the REST route: where the platform cannot hold a connection for
           // the length of a phone call, return the call_id at once and let the buyer poll the
@@ -219,7 +224,9 @@ export async function handleMcp(body, { issuedAt, isPaid, ip = 'unknown' }) {
             : await verifyBusiness(args, { issuedAt, ip });
           return reply(asContent(out));
         } catch (err) {
-          return fail(-32000, err.message, { code: err.code, retryAfterSeconds: err.retryAfterSeconds });
+          // >= 400 blocks settlement upstream; without it the buyer pays for this error.
+          const status = err.status >= 400 ? err.status : 502;
+          return fail(-32000, err.message, { code: err.code, retryAfterSeconds: err.retryAfterSeconds }, status);
         }
       }
       return fail(-32602, `Unknown tool: ${name}`);
