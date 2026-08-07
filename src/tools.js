@@ -68,13 +68,10 @@ export const VERIFY_BUSINESS = {
         maxLength: 500,
         examples: ['Confirming supplier payment details before releasing a transfer'],
       },
-      language: {
-        type: 'string',
-        title: 'Language',
-        description: 'BCP-47 language tag for the call.',
-        default: 'en-US',
-        examples: ['en-US', 'en-GB'],
-      },
+      // `language` was removed from the public schema: review requires every declared
+      // parameter to carry name, type and example in the 500-char listing description, so
+      // each parameter kept must earn its space. Calls default to en-US internally, and the
+      // validator still accepts the field for compatibility.
     },
   },
 };

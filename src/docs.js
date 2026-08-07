@@ -96,14 +96,6 @@ export const PARAMETERS = [
     example: 'Confirming supplier payment details before releasing a transfer',
     description: 'Why the call is being made. Spoken to the person as the reason for calling.',
   },
-  {
-    name: 'language',
-    type: 'string',
-    required: false,
-    constraints: 'BCP-47 tag.',
-    example: 'en-US',
-    description: 'Language for the call. Defaults to en-US.',
-  },
 ];
 
 export const VERDICTS = {
