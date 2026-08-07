@@ -183,3 +183,43 @@ test('paid REST route behaves identically to the MCP surface', async () => {
   assert.ok(out.call_id, 'REST buyer must receive the call_id they paid for');
   assert.ok(paid.headers.get('PAYMENT-RESPONSE'));
 });
+
+test('paid tools/call with invalid arguments does not settle either', async () => {
+  // Buyer paid but sent a malformed phone: they get a clear error and keep their money.
+  const body = mcpBody('tools/call', {
+    name: 'dial.verify_business',
+    arguments: { phone: 'not-a-phone', claims: ['You are XYZ Trading BV'] },
+  });
+  const challenge = await challengeFor(body);
+  const before = facilitator.settled;
+  const res = await postMcp(body, { 'PAYMENT-SIGNATURE': paymentHeaderFor(challenge) });
+
+  assert.equal(res.status, 400);
+  const out = await res.json();
+  assert.equal(out.error.data.code, 'INVALID_PHONE');
+  assert.equal(facilitator.settled, before, 'invalid input must not charge the buyer');
+});
+
+test('paid REST call that fails does not settle', async () => {
+  const restBody = JSON.stringify({ phone: '+14155550102', claims: ['You are XYZ Trading BV'] });
+  const unpaid = await app.request('/v1/verify-business', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: restBody,
+  });
+  const challenge = fromB64(unpaid.headers.get('PAYMENT-REQUIRED'));
+
+  // Same number as the earlier REST test: refused by the same-number cooldown.
+  const before = facilitator.settled;
+  const res = await app.request('/v1/verify-business', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'PAYMENT-SIGNATURE': paymentHeaderFor(challenge),
+    },
+    body: restBody,
+  });
+  assert.ok(res.status >= 400, `failed REST call must be an HTTP error, got ${res.status}`);
+  assert.equal(res.headers.get('PAYMENT-RESPONSE'), null);
+  assert.equal(facilitator.settled, before, 'REST failure must not charge the buyer');
+});
